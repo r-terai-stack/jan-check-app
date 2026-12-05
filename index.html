@@ -1,0 +1,380 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>JANコード照合アプリ</title>
+
+  <script src="https://unpkg.com/@zxing/browser@0.1.5/umd/index.min.js"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      background: #f1f3f5;
+      color: #222;
+      font-family: Arial, sans-serif;
+    }
+
+    .container {
+      max-width: 520px;
+      margin: auto;
+      padding: 20px;
+      background: white;
+      border-radius: 16px;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 24px;
+    }
+
+    #video {
+      width: 100%;
+      min-height: 220px;
+      background: #111;
+      border-radius: 12px;
+      object-fit: cover;
+    }
+
+    button {
+      width: 100%;
+      min-height: 54px;
+      margin-top: 12px;
+      padding: 12px;
+      border: 0;
+      border-radius: 10px;
+      font-size: 18px;
+      font-weight: bold;
+    }
+
+    .start {
+      background: #1769aa;
+      color: white;
+    }
+
+    .stop {
+      background: #555;
+      color: white;
+    }
+
+    .secondary {
+      background: #e8edf2;
+      color: #222;
+    }
+
+    input {
+      width: 100%;
+      min-height: 52px;
+      margin-top: 8px;
+      padding: 12px;
+      border: 1px solid #bbb;
+      border-radius: 9px;
+      font-size: 20px;
+    }
+
+    #result {
+      margin-top: 18px;
+      padding: 20px 12px;
+      min-height: 145px;
+      border-radius: 12px;
+      background: #eef1f4;
+      text-align: center;
+      overflow-wrap: anywhere;
+    }
+
+    #status {
+      font-size: 56px;
+      font-weight: bold;
+    }
+
+    #productName {
+      margin-top: 8px;
+      font-size: 20px;
+      font-weight: bold;
+    }
+
+    #janDisplay {
+      margin-top: 8px;
+      font-size: 15px;
+    }
+
+    #detail {
+      margin-top: 10px;
+      font-size: 14px;
+    }
+
+    .ok {
+      background: #dff5e4 !important;
+      color: #08752a;
+    }
+
+    .ng {
+      background: #ffe2e2 !important;
+      color: #c00000;
+    }
+
+    .working {
+      background: #fff4d6 !important;
+      color: #805600;
+    }
+
+    .hint {
+      color: #666;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+
+<body>
+  <main class="container">
+    <h1>JANコード照合アプリ</h1>
+
+    <video id="video" muted playsinline></video>
+
+    <button class="start" id="startButton" onclick="startCamera()">
+      カメラを起動
+    </button>
+
+    <button class="stop" onclick="stopCamera()">
+      カメラを停止
+    </button>
+
+    <hr style="margin:24px 0;">
+
+    <h3>JANコード手動入力</h3>
+    <input
+      id="manualCode"
+      type="text"
+      inputmode="numeric"
+      autocomplete="off"
+      placeholder="JANコードを入力"
+    >
+
+    <button class="secondary" onclick="manualCheck()">
+      入力したコードを照合
+    </button>
+
+    <section id="result">
+      <div id="status">待機中</div>
+      <div id="productName"></div>
+      <div id="janDisplay"></div>
+      <div id="detail">カメラを起動してバーコードを映してください。</div>
+    </section>
+
+    <p class="hint">
+      JANコードをカメラに映すと自動で読み取ります。<br>
+      バーコード全体が画面に入るようにしてください。
+    </p>
+  </main>
+
+  <script>
+    // GASのWebアプリURL
+    const GAS_API_URL =
+      'https://script.google.com/macros/s/AKfycbzFcH1JAasKc47KmhzLRpCccD8-RKuWtPzZbNns78twFSlKqFfBskX6fmg8jdeWeEj3Jg/exec';
+
+    let scannerControls = null;
+    let isChecking = false;
+    let lastScannedCode = '';
+    let lastScannedTime = 0;
+
+    async function startCamera() {
+      if (scannerControls) return;
+
+      if (!window.ZXingBrowser ||
+          !ZXingBrowser.BrowserMultiFormatReader) {
+        showMessage(
+          '読み取りエラー',
+          'バーコード読み取りライブラリを読み込めません。ページを再読み込みしてください。'
+        );
+        return;
+      }
+
+      setWorking('カメラ起動中', 'カメラへのアクセスを確認しています。');
+
+      try {
+        const reader = new ZXingBrowser.BrowserMultiFormatReader();
+        const video = document.getElementById('video');
+
+        scannerControls = await reader.decodeFromConstraints(
+          {
+            video: {
+              facingMode: { ideal: 'environment' }
+            },
+            audio: false
+          },
+          video,
+          (result, error) => {
+            if (result) {
+              const code = result.getText();
+              const now = Date.now();
+
+              // 同じコードの連続読み取りを抑制
+              if (
+                code === lastScannedCode &&
+                now - lastScannedTime < 3000
+              ) {
+                return;
+              }
+
+              lastScannedCode = code;
+              lastScannedTime = now;
+
+              document.getElementById('manualCode').value = code;
+              checkCode(code);
+            }
+          }
+        );
+
+        showMessage(
+          '読み取り中',
+          'バーコードをカメラに映してください。'
+        );
+
+      } catch (error) {
+        scannerControls = null;
+        showMessage(
+          'カメラ起動エラー',
+          error && error.message
+            ? error.message
+            : 'カメラを起動できません。ブラウザのカメラ許可を確認してください。'
+        );
+      }
+    }
+
+    function stopCamera() {
+      if (scannerControls) {
+        scannerControls.stop();
+        scannerControls = null;
+      }
+
+      const video = document.getElementById('video');
+      if (video.srcObject) {
+        video.srcObject.getTracks().forEach(track => track.stop());
+        video.srcObject = null;
+      }
+
+      showMessage('停止中', 'カメラを停止しました。');
+    }
+
+    function manualCheck() {
+      const code = document.getElementById('manualCode').value;
+      checkCode(code);
+    }
+
+    function checkCode(code) {
+      const jan = String(code || '').trim().replace(/\s/g, '');
+
+      if (!jan) {
+        showMessage('入力してください', 'JANコードを入力してください。');
+        return;
+      }
+
+      if (isChecking) return;
+
+      isChecking = true;
+      setWorking('照合中', '商品データベースを確認しています。');
+
+      const callbackName =
+        'janCallback_' + Date.now() + '_' +
+        Math.floor(Math.random() * 100000);
+
+      const script = document.createElement('script');
+      let finished = false;
+
+      const timeout = setTimeout(() => {
+        finish();
+        showMessage(
+          '通信エラー',
+          'GASとの通信がタイムアウトしました。'
+        );
+      }, 15000);
+
+      function finish() {
+        if (finished) return;
+        finished = true;
+        clearTimeout(timeout);
+        isChecking = false;
+        delete window[callbackName];
+        if (script.parentNode) {
+          script.parentNode.removeChild(script);
+        }
+      }
+
+      window[callbackName] = function(data) {
+        finish();
+        showResult(data);
+      };
+
+      script.onerror = function() {
+        finish();
+        showMessage(
+          '通信エラー',
+          'GASに接続できません。URLや公開設定を確認してください。'
+        );
+      };
+
+      script.src =
+        GAS_API_URL +
+        '?action=check' +
+        '&jan=' + encodeURIComponent(jan) +
+        '&callback=' + encodeURIComponent(callbackName);
+
+      document.body.appendChild(script);
+    }
+
+    function showResult(data) {
+      const result = document.getElementById('result');
+
+      if (data && data.found) {
+        result.className = 'ok';
+        document.getElementById('status').textContent = 'OK';
+        document.getElementById('productName').textContent =
+          data.name || '商品名未登録';
+        document.getElementById('janDisplay').textContent =
+          'JAN：' + data.jan;
+        document.getElementById('detail').textContent =
+          'データベースに登録されています。';
+      } else {
+        result.className = 'ng';
+        document.getElementById('status').textContent = 'NG';
+        document.getElementById('productName').textContent =
+          'データベースにありません';
+        document.getElementById('janDisplay').textContent =
+          'JAN：' + (data && data.jan ? data.jan : '');
+        document.getElementById('detail').textContent =
+          '未登録の商品です。';
+      }
+    }
+
+    function setWorking(status, detail) {
+      const result = document.getElementById('result');
+      result.className = 'working';
+      document.getElementById('status').textContent = status;
+      document.getElementById('productName').textContent = '';
+      document.getElementById('janDisplay').textContent = '';
+      document.getElementById('detail').textContent = detail;
+    }
+
+    function showMessage(status, detail) {
+      const result = document.getElementById('result');
+      result.className = '';
+      document.getElementById('status').textContent = status;
+      document.getElementById('productName').textContent = '';
+      document.getElementById('janDisplay').textContent = '';
+      document.getElementById('detail').textContent = detail;
+    }
+
+    document.getElementById('manualCode').addEventListener(
+      'keydown',
+      function(event) {
+        if (event.key === 'Enter') manualCheck();
+      }
+    );
+  </script>
+</body>
+</html>
