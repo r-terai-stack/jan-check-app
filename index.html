@@ -15,7 +15,7 @@
 
     body {
       margin: 0;
-      padding: 14px;
+      padding: 12px;
       background: #f1f5f9;
       color: #1e293b;
       font-family: Arial, "Noto Sans JP", sans-serif;
@@ -28,7 +28,7 @@
 
     .header {
       text-align: center;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
     .header h1 {
@@ -37,18 +37,17 @@
       font-weight: 800;
     }
 
-    .header p {
+    .sub-language {
       font-size: 12px;
+      line-height: 1.6;
       color: #64748b;
-      margin: 5px 0;
     }
 
-    /* 判定結果 */
     .result-card {
       background: #ffffff;
       border-radius: 16px;
       padding: 15px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
       box-shadow: 0 3px 12px rgba(0,0,0,0.07);
       border: 2px solid #e2e8f0;
       text-align: center;
@@ -56,14 +55,15 @@
     }
 
     .result-label {
-      font-size: 12px;
-      color: #64748b;
+      font-size: 13px;
+      color: #475569;
       font-weight: bold;
-      margin-bottom: 5px;
+      line-height: 1.6;
+      margin-bottom: 4px;
     }
 
     .result-status {
-      font-size: 58px;
+      font-size: 60px;
       line-height: 1.1;
       font-weight: 900;
       color: #64748b;
@@ -83,6 +83,7 @@
       margin-top: 8px;
       font-weight: bold;
       overflow-wrap: anywhere;
+      line-height: 1.5;
     }
 
     .result-card.ok {
@@ -108,12 +109,11 @@
       border-color: #cbd5e1;
     }
 
-    /* カメラ */
     .camera-card {
       background: #17243a;
       border-radius: 16px;
       padding: 12px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
       box-shadow: 0 3px 12px rgba(0,0,0,0.12);
     }
 
@@ -121,13 +121,14 @@
       color: #ffffff;
       font-size: 15px;
       font-weight: bold;
-      margin-bottom: 9px;
+      line-height: 1.6;
+      margin-bottom: 7px;
     }
 
     .camera-status {
       color: #a7f3d0;
       font-size: 12px;
-      margin-bottom: 10px;
+      margin-bottom: 9px;
     }
 
     .camera-area {
@@ -155,6 +156,7 @@
       text-align: center;
       padding: 20px;
       pointer-events: none;
+      line-height: 1.7;
     }
 
     .scan-frame {
@@ -193,10 +195,11 @@
     button {
       border: none;
       border-radius: 8px;
-      padding: 9px 18px;
+      padding: 9px 17px;
       font-size: 13px;
       font-weight: bold;
       cursor: pointer;
+      line-height: 1.5;
     }
 
     .start-button {
@@ -214,7 +217,6 @@
       cursor: not-allowed;
     }
 
-    /* 手入力 */
     .manual-card {
       background: white;
       border-radius: 14px;
@@ -225,6 +227,7 @@
     .manual-title {
       font-size: 15px;
       font-weight: bold;
+      line-height: 1.6;
       margin-bottom: 9px;
     }
 
@@ -257,6 +260,13 @@
       min-height: 18px;
     }
 
+    .language-small {
+      font-size: 11px;
+      color: #94a3b8;
+      font-weight: normal;
+      line-height: 1.5;
+    }
+
     @media (max-width: 380px) {
       .result-status {
         font-size: 50px;
@@ -282,12 +292,19 @@
 
   <div class="header">
     <h1>JANコード照合</h1>
-    <p>バーコードを読み取って登録商品を確認します</p>
+    <div class="sub-language">
+      JAN कोड जाँच<br>
+      Kiểm tra mã JAN
+    </div>
   </div>
 
-  <!-- 最上部：照合結果 -->
+  <!-- 照合結果 -->
   <div id="resultCard" class="result-card wait">
-    <div class="result-label">照 合 結 果</div>
+    <div class="result-label">
+      照 合 結 果<br>
+      <span class="language-small">जाँचको नतिजा / Kết quả kiểm tra</span>
+    </div>
+
     <div id="resultStatus" class="result-status">---</div>
     <div id="resultCode" class="result-code">JANコード未読み取り</div>
     <div id="resultName" class="result-name"></div>
@@ -295,16 +312,25 @@
 
   <!-- カメラ -->
   <div class="camera-card">
-    <div class="camera-title">カメラ読み取り</div>
+
+    <div class="camera-title">
+      カメラ読み取り<br>
+      <span class="language-small">
+        क्यामेराबाट स्क्यान / Quét bằng camera
+      </span>
+    </div>
+
     <div id="cameraStatus" class="camera-status">
-      ● カメラ停止中
+      ● カメラ停止中 / क्यामेरा बन्द / Camera đang tắt
     </div>
 
     <div class="camera-area">
       <video id="video" muted playsinline></video>
 
       <div id="cameraPlaceholder" class="camera-placeholder">
-        カメラを起動してください
+        カメラを起動してください<br>
+        क्यामेरा सुरु गर्नुहोस्<br>
+        Vui lòng bật camera
       </div>
 
       <div class="scan-frame"></div>
@@ -313,23 +339,40 @@
 
     <div class="camera-buttons">
       <button id="startButton" class="start-button"
-        onclick="startCamera()">カメラ起動</button>
+        onclick="startCamera()">
+        カメラ起動
+      </button>
 
       <button id="stopButton" class="stop-button"
-        onclick="stopCamera()" disabled>停止</button>
+        onclick="stopCamera()" disabled>
+        停止
+      </button>
     </div>
+
+    <div class="language-small" style="text-align:center; margin-top:7px;">
+      क्यामेरा सुरु गर्नुहोस् / Bật camera　・
+      रोक्नुहोस् / Dừng
+    </div>
+
   </div>
 
   <!-- 手入力 -->
   <div class="manual-card">
-    <div class="manual-title">手入力で照合</div>
+
+    <div class="manual-title">
+      手入力で照合<br>
+      <span class="language-small">
+        हातैले कोड प्रविष्ट गर्नुहोस्<br>
+        Nhập mã thủ công
+      </span>
+    </div>
 
     <div class="manual-row">
       <input
         id="manualCode"
         type="text"
         inputmode="numeric"
-        placeholder="JANコードを入力"
+        placeholder="JANコードを入力 / Nhập mã JAN"
         autocomplete="off"
       >
 
@@ -338,15 +381,19 @@
       </button>
     </div>
 
+    <div class="language-small" style="margin-top:7px;">
+      जाँच गर्नुहोस् / Kiểm tra
+    </div>
+
     <div id="message" class="message">
       カメラまたは手入力で照合できます
     </div>
+
   </div>
 
 </div>
 
 <script>
-  // GAS API
   const GAS_URL =
     "https://script.google.com/macros/s/AKfycbzFcH1JAasKc47KmhzLRpCccD8-RKuWtPzZbNns78twFSlKqFfBskX6fmg8jdeWeEj3Jg/exec";
 
@@ -401,7 +448,6 @@
         (result, error) => {
           if (result) {
             const code = result.getText();
-
             const now = Date.now();
 
             if (
@@ -416,12 +462,11 @@
         }
       );
 
-      setCameraStatus("● 読み取り中 - バーコードを合わせてください");
+      setCameraStatus("● 読み取り中 / स्क्यान हुँदैछ / Đang quét");
       document.getElementById("stopButton").disabled = false;
 
     } catch (error) {
       console.error(error);
-
       stopCamera();
 
       let message = "カメラを起動できませんでした。";
@@ -457,7 +502,7 @@
     document.getElementById("stopButton").disabled = true;
     document.getElementById("cameraPlaceholder").style.display = "block";
 
-    setCameraStatus("● カメラ停止中");
+    setCameraStatus("● カメラ停止中 / क्यामेरा बन्द / Camera đang tắt");
   }
 
   // 手入力
@@ -472,7 +517,7 @@
     checkCode(code);
   }
 
-  // Enterキーでも照合
+  // Enterキーで照合
   document.getElementById("manualCode").addEventListener("keydown", e => {
     if (e.key === "Enter") {
       manualCheck();
@@ -538,7 +583,7 @@
     document.body.appendChild(script);
   }
 
-  // 処理中表示
+  // 照合中
   function showWorking(code) {
     const card = document.getElementById("resultCard");
 
@@ -565,7 +610,7 @@
     const card = document.getElementById("resultCard");
 
     document.getElementById("resultCode").textContent = data.jan || "";
-    
+
     if (data.found) {
       card.className = "result-card ok";
 
@@ -592,7 +637,6 @@
   function showMessage(text) {
     document.getElementById("message").textContent = text;
   }
-
 </script>
 
 </body>
